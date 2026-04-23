@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>茶叶蛋冒险 - 平台跳跃解谜游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: #87CEEB;
+        }
+        
+        .ui-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 10;
+            transition: opacity 0.3s ease;
+        }
+        
+        .ui-screen.hidden {
+            display: none;
+            opacity: 0;
+        }
+        
+        .title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+        
+        .subtitle {
+            font-size: 18px;
+            color: #FFFFFF;
+            margin-bottom: 40px;
+            text-align: center;
+            line-height: 1.6;
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.6);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%);
+            box-shadow: 0 5px 20px rgba(78, 205, 196, 0.4);
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 8px 25px rgba(78, 205, 196, 0.6);
+        }
+        
+        .controls {
+            margin-top: 30px;
+            color: #AAAAAA;
+            font-size: 14px;
+            text-align: center;
+            line-height: 2;
+        }
+        
+        .controls span {
+            display: inline-block;
+            background: #444;
+            color: #FFF;
+            padding: 5px 10px;
+            border-radius: 5px;
+            margin: 2px;
+            font-family: monospace;
+        }
+        
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px;
+        }
+        
+        .level-btn {
+            width: 80px;
+            height: 80px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .level-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .level-btn.locked {
+            background: linear-gradient(135deg, #666 0%, #444 100%);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .level-btn.locked:hover {
+            transform: scale(1);
+        }
+        
+        .status-bar {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 5;
+            pointer-events: none;
+        }
+        
+        .status-item {
+            background: rgba(0, 0, 0, 0.6);
+            color: #FFF;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .pause-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.6);
+            border: none;
+            border-radius: 50%;
+            color: #FFF;
+            font-size: 18px;
+            cursor: pointer;
+            z-index: 6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        
+        .pause-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+            transform: scale(1.1);
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-10px);
+            }
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+        
+        .message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #FFD700;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            z-index: 7;
+            pointer-events: none;
+            animation: fadeInOut 2s ease;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <!-- 状态条 -->
+        <div class="status-bar" id="statusBar" style="display: none;">
+            <div class="status-item">关卡: <span id="levelDisplay">1</span></div>
+            <div class="status-item">收集: <span id="collectiblesDisplay">0</span>/<span id="collectiblesTotal">0</span></div>
+        </div>
+        
+        <!-- 暂停按钮 -->
+        <button class="pause-btn" id="pauseBtn" style="display: none;">⏸</button>
+        
+        <!-- 开始界面 -->
+        <div class="ui-screen" id="startScreen">
+            <h1 class="title">🥚 茶叶蛋冒险 🥚</h1>
+            <p class="subtitle">帮助可爱的茶叶蛋穿越重重障碍<br>解开谜题，到达终点大门！</p>
+            <button class="btn" id="startBtn">开始游戏</button>
+            <button class="btn btn-secondary" id="selectLevelBtn">选择关卡</button>
+            <div class="controls">
+                <p><span>←</span> <span>→</span> 或 <span>A</span> <span>D</span> 左右移动</p>
+                <p><span>↑</span> <span>W</span> 或 <span>空格</span> 跳跃</p>
+                <p><span>ESC</span> 暂停游戏</p>
+                <p><span>R</span> 重新开始当前关卡</p>
+            </div>
+        </div>
+        
+        <!-- 关卡选择界面 -->
+        <div class="ui-screen hidden" id="levelSelectScreen">
+            <h1 class="title" style="font-size: 36px;">选择关卡</h1>
+            <div class="level-grid" id="levelGrid"></div>
+            <button class="btn btn-secondary" id="backToStartBtn">返回</button>
+        </div>
+        
+        <!-- 暂停界面 -->
+        <div class="ui-screen hidden" id="pauseScreen">
+            <h1 class="title" style="font-size: 36px;">游戏暂停</h1>
+            <button class="btn" id="resumeBtn">继续游戏</button>
+            <button class="btn btn-secondary" id="restartLevelBtn">重新开始</button>
+            <button class="btn btn-secondary" id="quitBtn">返回主菜单</button>
+        </div>
+        
+        <!-- 关卡完成界面 -->
+        <div class="ui-screen hidden" id="levelCompleteScreen">
+            <h1 class="title" style="font-size: 36px;">🎉 关卡完成！</h1>
+            <p class="subtitle" id="levelCompleteMessage">太棒了！</p>
+            <button class="btn" id="nextLevelBtn">下一关</button>
+            <button class="btn btn-secondary" id="replayLevelBtn">再玩一次</button>
+            <button class="btn btn-secondary" id="levelCompleteQuitBtn">返回主菜单</button>
+        </div>
+        
+        <!-- 游戏结束界面 -->
+        <div class="ui-screen hidden" id="gameOverScreen">
+            <h1 class="title" style="font-size: 36px; color: #FF6B6B;">💀 游戏结束</h1>
+            <p class="subtitle">茶叶蛋碎了...再试一次吧！</p>
+            <button class="btn" id="retryBtn">重新开始</button>
+            <button class="btn btn-secondary" id="gameOverQuitBtn">返回主菜单</button>
+        </div>
+        
+        <!-- 游戏通关界面 -->
+        <div class="ui-screen hidden" id="gameWinScreen">
+            <h1 class="title" style="font-size: 36px;">🏆 恭喜通关！</h1>
+            <p class="subtitle">你帮助茶叶蛋完成了所有冒险！<br>真是太厉害了！</p>
+            <button class="btn" id="playAgainBtn">再玩一次</button>
+            <button class="btn btn-secondary" id="gameWinQuitBtn">返回主菜单</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏配置
+        const CONFIG = {
+            CANVAS_WIDTH: 800,
+            CANVAS_HEIGHT: 600,
+            GRAVITY: 0.6,
+            MAX_FALL_SPEED: 15,
+            PLAYER_SPEED: 5,
+            JUMP_FORCE: -14,
+            COYOTE_TIME: 100,
+            JUMP_BUFFER_TIME: 100
+        };
+
+        // 游戏状态
+        const GAME_STATE = {
+            MENU: 'menu',
+            PLAYING: 'playing',
+            PAUSED: 'paused',
+            LEVEL_COMPLETE: 'levelComplete',
+            GAME_OVER: 'gameOver',
+            GAME_WIN: 'gameWin'
+        };
+
+        // 游戏类
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.state = GAME_STATE.MENU;
+                this.currentLevel = 0;
+                this.unlockedLevels = 1;
+                this.player = null;
+                this.platforms = [];
+                this.collectibles = [];
+                this.obstacles = [];
+                this.switches = [];
+                this.doors = [];
+                this.movingPlatforms = [];
+                this.portal = null;
+                this.keys = {};
+                this.jumpBufferTime = 0;
+                this.coyoteTime = 0;
+                this.collectiblesCollected = 0;
+                this.totalCollectibles = 0;
+                this.particles = [];
+                this.animationId = null;
+                this.lastTime = 0;
+                this.messageTimeout = null;
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.setupUI();
+                this.updateLevelGrid();
+            }
+            
+            setupEventListeners() {
+                // 键盘事件
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.code] = true;
+                    
+                    if (e.code === 'Escape' && this.state === GAME_STATE.PLAYING) {
+                        this.pauseGame();
+                    }
+                    
+                    if (e.code === 'KeyR' && this.state === GAME_STATE.PLAYING) {
+                        this.restartLevel();
+                    }
+                    
+                    // 跳跃缓冲
+                    if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && this.state === GAME_STATE.PLAYING) {
+                        this.jumpBufferTime = CONFIG.JUMP_BUFFER_TIME;
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.code] = false;
+                    
+                    // 松开跳跃键时，减小跳跃高度（可变跳跃）
+                    if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && 
+                        this.player && this.player.vy < 0 && this.state === GAME_STATE.PLAYING) {
+                        this.player.vy *= 0.5;
+                    }
+                });
+            }
+            
+            setupUI() {
+                // 开始界面
+                document.getElementById('startBtn').addEventListener('click', () => {
+                    this.startGame(0);
+                });
+                
+                document.getElementById('selectLevelBtn').addEventListener('click', () => {
+                    this.showScreen('levelSelect');
+                });
+                
+                // 关卡选择
+                document.getElementById('backToStartBtn').addEventListener('click', () => {
+                    this.showScreen('start');
+                });
+                
+                // 暂停界面
+                document.getElementById('pauseBtn').addEventListener('click', () => {
+                    this.pauseGame();
+                });
+                
+                document.getElementById('resumeBtn').addEventListener('click', () => {
+                    this.resumeGame();
+                });
+                
+                document.getElementById('restartLevelBtn').addEventListener('click', () => {
+                    this.restartLevel();
+                });
+                
+                document.getElementById('quitBtn').addEventListener('click', () => {
+                    this.quitToMenu();
+                });
+                
+                // 关卡完成
+                document.getElementById('nextLevelBtn').addEventListener('click', () => {
+                    this.nextLevel();
+                });
+                
+                document.getElementById('replayLevelBtn').addEventListener('click', () => {
+                    this.restartLevel();
+                });
+                
+                document.getElementById('levelCompleteQuitBtn').addEventListener('click', () => {
+                    this.quitToMenu();
+                });
+                
+                // 游戏结束
+                document.getElementById('retryBtn').addEventListener('click', () => {
+                    this.restartLevel();
+                });
+                
+                document.getElementById('gameOverQuitBtn').addEventListener('click', () => {
+                    this.quitToMenu();
+                });
+                
+                // 游戏通关
+                document.getElementById('playAgainBtn').addEventListener('click', () => {
+                    this.startGame(0);
+                });
+                
+                document.getElementById('gameWinQuitBtn').addEventListener('click', () => {
+                    this.quitToMenu();
+                });
+            }
+            
+            updateLevelGrid() {
+                const grid = document.getElementById('levelGrid');
+                grid.innerHTML = '';
+                
+                for (let i = 0; i < LEVELS.length; i++) {
+                    const btn = document.createElement('button');
+                    btn.className = 'level-btn' + (i >= this.unlockedLevels ? ' locked' : '');
+                    btn.textContent = i + 1;
+                    
+                    if (i < this.unlockedLevels) {
+                        btn.addEventListener('click', () => {
+                            this.startGame(i);
+                        });
+                    }
+                    
+                    grid.appendChild(btn);
+                }
+            }
+            
+            showScreen(screenName) {
+                // 隐藏所有界面
+                document.querySelectorAll('.ui-screen').forEach(screen => {
+                    screen.classList.add('hidden');
+                });
+                
+                // 隐藏状态栏和暂停按钮
+                document.getElementById('statusBar').style.display = 'none';
+                document.getElementById('pauseBtn').style.display = 'none';
+                
+                // 显示指定界面
+                switch (screenName) {
+                    case 'start':
+                        document.getElementById('startScreen').classList.remove('hidden');
+                        this.state = GAME_STATE.MENU;
+                        break;
+                    case 'levelSelect':
+                        this.updateLevelGrid();
+                        document.getElementById('levelSelectScreen').classList.remove('hidden');
+                        break;
+                    case 'paused':
+                        document.getElementById('pauseScreen').classList.remove('hidden');
+                        break;
+                    case 'levelComplete':
+                        document.getElementById('levelCompleteScreen').classList.remove('hidden');
+                        break;
+                    case 'gameOver':
+                        document.getElementById('gameOverScreen').classList.remove('hidden');
+                        break;
+                    case 'gameWin':
+                        document.getElementById('gameWinScreen').classList.remove('hidden');
+                        break;
+                    case 'game':
+                        document.getElementById('statusBar').style.display = 'flex';
+                        document.getElementById('pauseBtn').style.display = 'flex';
+                        this.state = GAME_STATE.PLAYING;
+                        break;
+                }
+            }
+            
+            startGame(levelIndex) {
+                this.currentLevel = levelIndex;
+                this.loadLevel(levelIndex);
+                this.showScreen('game');
+                
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                }
+                
+                this.lastTime = performance.now();
+                this.gameLoop();
+            }
+            
+            loadLevel(levelIndex) {
+                const level = LEVELS[levelIndex];
+                
+                // 重置收集物计数
+                this.collectiblesCollected = 0;
+                this.collectibles = [];
+                this.platforms = [];
+                this.obstacles = [];
+                this.switches = [];
+                this.doors = [];
+                this.movingPlatforms = [];
+                this.particles = [];
+                
+                // 创建玩家
+                this.player = new Player(level.playerStart.x, level.playerStart.y);
+                
+                // 创建平台
+                this.platforms = level.platforms.map(p => new Platform(p.x, p.y, p.width, p.height, p.color || '#8B4513'));
+                
+                // 创建移动平台
+                if (level.movingPlatforms) {
+                    this.movingPlatforms = level.movingPlatforms.map(p => 
+                        new MovingPlatform(p.x, p.y, p.width, p.height, p.moveX || 0, p.moveY || 0, p.speed || 1)
+                    );
+                }
+                
+                // 创建收集物
+                if (level.collectibles) {
+                    this.collectibles = level.collectibles.map(c => new Collectible(c.x, c.y, c.type || 'coin'));
+                    this.totalCollectibles = this.collectibles.length;
+                } else {
+                    this.totalCollectibles = 0;
+                }
+                
+                // 创建障碍物
+                if (level.obstacles) {
+                    this.obstacles = level.obstacles.map(o => new Obstacle(o.x, o.y, o.width, o.height, o.type || 'spike'));
+                }
+                
+                // 创建开关
+                if (level.switches) {
+                    this.switches = level.switches.map(s => new Switch(s.x, s.y, s.targetDoor));
+                }
+                
+                // 创建门
+                if (level.doors) {
+                    this.doors = level.doors.map(d => new Door(d.x, d.y, d.width, d.height, d.needsCollectibles || false, d.needsSwitch || false));
+                }
+                
+                // 创建传送门
+                if (level.portal) {
+                    this.portal = new Portal(level.portal.x, level.portal.y);
+                }
+                
+                // 更新UI
+                document.getElementById('levelDisplay').textContent = levelIndex + 1;
+                document.getElementById('collectiblesDisplay').textContent = this.collectiblesCollected;
+                document.getElementById('collectiblesTotal').textContent = this.totalCollectibles;
+            }
+            
+            gameLoop(currentTime = performance.now()) {
+                const deltaTime = (currentTime - this.lastTime) / 1000;
+                this.lastTime = currentTime;
+                
+                if (this.state === GAME_STATE.PLAYING) {
+                    this.update(deltaTime);
+                    this.render();
+                }
+                
+                this.animationId = requestAnimationFrame((time) => this.gameLoop(time));
+            }
+            
+            update(deltaTime) {
+                this.handleInput();
+                this.updatePhysics();
+                this.updateMovingPlatforms();
+                this.checkCollisions();
+                this.updateParticles();
+            }
+            
+            handleInput() {
+                // 水平移动
+                if (this.keys['ArrowLeft'] || this.keys['KeyA']) {
+                    this.player.vx = -CONFIG.PLAYER_SPEED;
+                    this.player.facing = -1;
+                } else if (this.keys['ArrowRight'] || this.keys['KeyD']) {
+                    this.player.vx = CONFIG.PLAYER_SPEED;
+                    this.player.facing = 1;
+                } else {
+                    this.player.vx = 0;
+                }
+                
+                // 跳跃缓冲递减
+                if (this.jumpBufferTime > 0) {
+                    this.jumpBufferTime -= 16; // 约每帧16ms
+                }
+                
+                // 土狼时间递减
+                if (this.coyoteTime > 0) {
+                    this.coyoteTime -= 16;
+                }
+            }
+            
+            updatePhysics() {
+                // 应用重力
+                this.player.vy += CONFIG.GRAVITY;
+                
+                // 限制最大下落速度
+                if (this.player.vy > CONFIG.MAX_FALL_SPEED) {
+                    this.player.vy = CONFIG.MAX_FALL_SPEED;
+                }
+                
+                // 移动玩家
+                this.player.x += this.player.vx;
+                this.player.y += this.player.vy;
+                
+                // 边界检测
+                if (this.player.x < 0) {
+                    this.player.x = 0;
+                }
+                if (this.player.x + this.player.width > CONFIG.CANVAS_WIDTH) {
+                    this.player.x = CONFIG.CANVAS_WIDTH - this.player.width;
+                }
+                
+                // 掉落检测
+                if (this.player.y > CONFIG.CANVAS_HEIGHT + 100) {
+                    this.gameOver();
+                }
+            }
+            
+            updateMovingPlatforms() {
+                this.movingPlatforms.forEach(platform => {
+                    platform.update();
+                });
+            }
+            
+            checkCollisions() {
+                let onGround = false;
+                let onMovingPlatform = null;
+                
+                // 检查平台碰撞
+                this.platforms.forEach(platform => {
+                    const collision = this.checkPlatformCollision(this.player, platform);
+                    if (collision === 'top') {
+                        onGround = true;
+                    }
+                });
+                
+                // 检查移动平台碰撞
+                this.movingPlatforms.forEach(platform => {
+                    const collision = this.checkPlatformCollision(this.player, platform);
+                    if (collision === 'top') {
+                        onGround = true;
+                        onMovingPlatform = platform;
+                    }
+                });
+                
+                // 跟随移动平台
+                if (onMovingPlatform && this.player.vy >= 0) {
+                    this.player.x += onMovingPlatform.vx;
+                    this.player.y += onMovingPlatform.vy;
+                }
+                
+                // 更新土狼时间
+                if (onGround) {
+                    this.coyoteTime = CONFIG.COYOTE_TIME;
+                    this.player.isJumping = false;
+                } else {
+                    if (this.player.vy > 0) {
+                        this.player.isJumping = true;
+                    }
+                }
+                
+                // 跳跃逻辑
+                if (this.jumpBufferTime > 0 && (onGround || this.coyoteTime > 0)) {
+                    this.player.vy = CONFIG.JUMP_FORCE;
+                    this.jumpBufferTime = 0;
+                    this.coyoteTime = 0;
+                    this.player.isJumping = true;
+                    this.createJumpParticles();
+                }
+                
+                // 检查收集物
+                this.collectibles.forEach((collectible, index) => {
+                    if (!collectible.collected && this.checkRectCollision(this.player, collectible)) {
+                        collectible.collected = true;
+                        this.collectiblesCollected++;
+                        document.getElementById('collectiblesDisplay').textContent = this.collectiblesCollected;
+                        this.createCollectParticles(collectible.x + collectible.width / 2, collectible.y + collectible.height / 2);
+                        
+                        // 显示提示信息
+                        if (this.collectiblesCollected === this.totalCollectibles && this.totalCollectibles > 0) {
+                            this.showMessage('收集完成！门已开启！');
+                        }
+                    }
+                });
+                
+                // 检查障碍物
+                this.obstacles.forEach(obstacle => {
+                    if (this.checkRectCollision(this.player, obstacle)) {
+                        this.gameOver();
+                    }
+                });
+                
+                // 检查开关
+                this.switches.forEach(sw => {
+                    if (!sw.activated && this.checkRectCollision(this.player, sw)) {
+                        sw.activated = true;
+                        this.createCollectParticles(sw.x + sw.width / 2, sw.y + sw.height / 2, '#4ECDC4');
+                        
+                        // 打开对应的门
+                        if (this.doors[sw.targetDoor]) {
+                            this.doors[sw.targetDoor].switchActivated = true;
+                            this.showMessage('机关启动！');
+                        }
+                    }
+                });
+                
+                // 检查门
+                this.doors.forEach(door => {
+                    let doorOpen = true;
+                    
+                    // 检查是否需要收集物
+                    if (door.needsCollectibles && this.collectiblesCollected < this.totalCollectibles) {
+                        doorOpen = false;
+                    }
+                    
+                    // 检查是否需要开关
+                    if (door.needsSwitch && !door.switchActivated) {
+                        doorOpen = false;
+                    }
+                    
+                    door.isOpen = doorOpen;
+                    
+                    if (doorOpen && this.checkRectCollision(this.player, door)) {
+                        this.levelComplete();
+                    }
+                });
+                
+                // 检查传送门（如果有）
+                if (this.portal && this.checkRectCollision(this.player, this.portal)) {
+                    this.levelComplete();
+                }
+            }
+            
+            checkPlatformCollision(player, platform) {
+                if (!this.checkRectCollision(player, platform)) {
+                    return null;
+                }
+                
+                // 计算各方向的重叠
+                const overlapLeft = (player.x + player.width) - platform.x;
+                const overlapRight = (platform.x + platform.width) - player.x;
+                const overlapTop = (player.y + player.height) - platform.y;
+                const overlapBottom = (platform.y + platform.height) - player.y;
+                
+                // 找出最小重叠方向
+                const minOverlapX = Math.min(overlapLeft, overlapRight);
+                const minOverlapY = Math.min(overlapTop, overlapBottom);
+                
+                if (minOverlapY < minOverlapX) {
+                    // 垂直碰撞
+                    if (overlapTop < overlapBottom && player.vy >= 0) {
+                        // 从上方碰撞（落地）
+                        player.y = platform.y - player.height;
+                        player.vy = 0;
+                        return 'top';
+                    } else if (overlapBottom < overlapTop && player.vy < 0) {
+                        // 从下方碰撞（撞头）
+                        player.y = platform.y + platform.height;
+                        player.vy = 0;
+                        return 'bottom';
+                    }
+                } else {
+                    // 水平碰撞
+                    if (overlapLeft < overlapRight) {
+                        // 从左侧碰撞
+                        player.x = platform.x - player.width;
+                        player.vx = 0;
+                        return 'left';
+                    } else {
+                        // 从右侧碰撞
+                        player.x = platform.x + platform.width;
+                        player.vx = 0;
+                        return 'right';
+                    }
+                }
+                
+                return null;
+            }
+            
+            checkRectCollision(rect1, rect2) {
+                return rect1.x < rect2.x + rect2.width &&
+                       rect1.x + rect1.width > rect2.x &&
+                       rect1.y < rect2.y + rect2.height &&
+                       rect1.y + rect1.height > rect2.y;
+            }
+            
+            createJumpParticles() {
+                for (let i = 0; i < 5; i++) {
+                    this.particles.push(new Particle(
+                        this.player.x + this.player.width / 2,
+                        this.player.y + this.player.height,
+                        (Math.random() - 0.5) * 4,
+                        Math.random() * 2,
+                        '#FFFFFF',
+                        500
+                    ));
+                }
+            }
+            
+            createCollectParticles(x, y, color = '#FFD700') {
+                for (let i = 0; i < 8; i++) {
+                    const angle = (Math.PI * 2 / 8) * i;
+                    this.particles.push(new Particle(
+                        x, y,
+                        Math.cos(angle) * 3,
+                        Math.sin(angle) * 3,
+                        color,
+                        600
+                    ));
+                }
+            }
+            
+            updateParticles() {
+                this.particles = this.particles.filter(particle => {
+                    particle.update();
+                    return particle.life > 0;
+                });
+            }
+            
+            render() {
+                // 清空画布
+                this.ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+                
+                // 绘制背景
+                this.drawBackground();
+                
+                // 绘制平台
+                this.platforms.forEach(platform => platform.draw(this.ctx));
+                
+                // 绘制移动平台
+                this.movingPlatforms.forEach(platform => platform.draw(this.ctx));
+                
+                // 绘制收集物
+                this.collectibles.forEach(collectible => {
+                    if (!collectible.collected) {
+                        collectible.draw(this.ctx);
+                    }
+                });
+                
+                // 绘制开关
+                this.switches.forEach(sw => sw.draw(this.ctx));
+                
+                // 绘制门
+                this.doors.forEach(door => door.draw(this.ctx));
+                
+                // 绘制传送门
+                if (this.portal) {
+                    this.portal.draw(this.ctx);
+                }
+                
+                // 绘制障碍物
+                this.obstacles.forEach(obstacle => obstacle.draw(this.ctx));
+                
+                // 绘制粒子
+                this.particles.forEach(particle => particle.draw(this.ctx));
+                
+                // 绘制玩家
+                this.player.draw(this.ctx);
+            }
+            
+            drawBackground() {
+                // 天空渐变
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, CONFIG.CANVAS_HEIGHT);
+                gradient.addColorStop(0, '#87CEEB');
+                gradient.addColorStop(1, '#E0F6FF');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+                
+                // 绘制云朵
+                this.drawCloud(100, 80, 0.8);
+                this.drawCloud(300, 120, 1);
+                this.drawCloud(500, 60, 0.6);
+                this.drawCloud(650, 100, 0.9);
+            }
+            
+            drawCloud(x, y, scale) {
+                this.ctx.save();
+                this.ctx.translate(x, y);
+                this.ctx.scale(scale, scale);
+                
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, 30, 0, Math.PI * 2);
+                this.ctx.arc(25, -10, 25, 0, Math.PI * 2);
+                this.ctx.arc(50, 0, 30, 0, Math.PI * 2);
+                this.ctx.arc(25, 10, 20, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                this.ctx.restore();
+            }
+            
+            showMessage(text) {
+                // 移除旧的消息
+                const oldMessage = document.querySelector('.message');
+                if (oldMessage) {
+                    oldMessage.remove();
+                }
+                
+                // 创建新消息
+                const message = document.createElement('div');
+                message.className = 'message';
+                message.textContent = text;
+                document.getElementById('gameContainer').appendChild(message);
+                
+                // 自动移除
+                if (this.messageTimeout) {
+                    clearTimeout(this.messageTimeout);
+                }
+                this.messageTimeout = setTimeout(() => {
+                    message.remove();
+                }, 2000);
+            }
+            
+            pauseGame() {
+                if (this.state === GAME_STATE.PLAYING) {
+                    this.state = GAME_STATE.PAUSED;
+                    this.showScreen('paused');
+                }
+            }
+            
+            resumeGame() {
+                this.showScreen('game');
+            }
+            
+            restartLevel() {
+                this.loadLevel(this.currentLevel);
+                this.showScreen('game');
+            }
+            
+            quitToMenu() {
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                    this.animationId = null;
+                }
+                this.showScreen('start');
+            }
+            
+            levelComplete() {
+                this.state = GAME_STATE.LEVEL_COMPLETE;
+                
+                // 解锁下一关
+                if (this.currentLevel + 1 > this.unlockedLevels - 1) {
+                    this.unlockedLevels = Math.min(this.currentLevel + 2, LEVELS.length);
+                }
+                
+                // 更新关卡完成消息
+                const level = LEVELS[this.currentLevel];
+                const message = level.message || '太棒了！';
+                document.getElementById('levelCompleteMessage').textContent = message;
+                
+                // 检查是否是最后一关
+                if (this.currentLevel >= LEVELS.length - 1) {
+                    this.state = GAME_STATE.GAME_WIN;
+                    this.showScreen('gameWin');
+                } else {
+                    this.showScreen('levelComplete');
+                }
+            }
+            
+            nextLevel() {
+                if (this.currentLevel < LEVELS.length - 1) {
+                    this.startGame(this.currentLevel + 1);
+                }
+            }
+            
+            gameOver() {
+                this.state = GAME_STATE.GAME_OVER;
+                this.showScreen('gameOver');
+            }
+        }
+
+        // 玩家类（茶叶蛋）
+        class Player {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 40;
+                this.height = 50;
+                this.vx = 0;
+                this.vy = 0;
+                this.facing = 1; // 1: 右, -1: 左
+                this.isJumping = false;
+                this.eyeBlinkTime = 0;
+                this.isBlinking = false;
+                this.animationTime = 0;
+            }
+            
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+                ctx.scale(this.facing, 1);
+                
+                // 茶叶蛋主体（椭圆）
+                ctx.beginPath();
+                const gradient = ctx.createRadialGradient(-5, -5, 0, 0, 0, this.width / 2);
+                gradient.addColorStop(0, '#FFF8DC');
+                gradient.addColorStop(0.7, '#F5DEB3');
+                gradient.addColorStop(1, '#DEB887');
+                ctx.fillStyle = gradient;
+                
+                // 绘制椭圆茶叶蛋
+                ctx.ellipse(0, 0, this.width / 2, this.height / 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 蛋壳裂纹效果（可爱的纹理）
+                ctx.strokeStyle = 'rgba(139, 69, 19, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(-10, -this.height / 4);
+                ctx.quadraticCurveTo(-5, -this.height / 6, 8, -this.height / 5);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(-8, this.height / 6);
+                ctx.quadraticCurveTo(0, this.height / 8, 12, this.height / 6);
+                ctx.stroke();
+                
+                // 眼睛动画
+                this.animationTime += 0.05;
+                this.eyeBlinkTime++;
+                
+                if (this.eyeBlinkTime > 180) { // 每3秒眨眼
+                    this.isBlinking = true;
+                    if (this.eyeBlinkTime > 190) {
+                        this.isBlinking = false;
+                        this.eyeBlinkTime = 0;
+                    }
+                }
+                
+                // 眼睛
+                if (!this.isBlinking) {
+                    // 左眼白
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.ellipse(-8, -5, 6, 8, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 左眼珠（跟随方向）
+                    const lookX = this.facing * 1.5;
+                    ctx.fillStyle = '#333333';
+                    ctx.beginPath();
+                    ctx.arc(-8 + lookX, -5, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 右眼白
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.ellipse(8, -5, 6, 8, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 右眼珠
+                    ctx.fillStyle = '#333333';
+                    ctx.beginPath();
+                    ctx.arc(8 + lookX, -5, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 眼睛高光
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.arc(-9 + lookX, -7, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(7 + lookX, -7, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // 眨眼时的线条
+                    ctx.strokeStyle = '#333333';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-14, -5);
+                    ctx.lineTo(-2, -5);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(2, -5);
+                    ctx.lineTo(14, -5);
+                    ctx.stroke();
+                }
+                
+                // 腮红（可爱的粉红色）
+                ctx.fillStyle = 'rgba(255, 182, 193, 0.6)';
+                ctx.beginPath();
+                ctx.ellipse(-15, 5, 5, 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(15, 5, 5, 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 嘴巴（根据状态变化）
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+                
+                if (this.isJumping && this.vy < 0) {
+                    // 跳跃时惊讶的表情
+                    ctx.fillStyle = '#8B4513';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 10, 5, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (Math.abs(this.vx) > 0) {
+                    // 移动时开心的表情
+                    ctx.beginPath();
+                    ctx.arc(0, 8, 6, 0, Math.PI);
+                    ctx.stroke();
+                } else {
+                    // 静止时微笑
+                    ctx.beginPath();
+                    ctx.arc(0, 8, 5, 0.2, Math.PI - 0.2);
+                    ctx.stroke();
+                }
+                
+                // 小脚丫（移动时动画）
+                if (Math.abs(this.vx) > 0) {
+                    const footOffset = Math.sin(this.animationTime * 10) * 3;
+                    ctx.fillStyle = '#F5DEB3';
+                    ctx.beginPath();
+                    ctx.ellipse(-10, this.height / 2 - 2 + footOffset, 6, 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.ellipse(10, this.height / 2 - 2 - footOffset, 6, 3, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        // 平台类
+        class Platform {
+            constructor(x, y, width, height, color = '#8B4513') {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.color = color;
+            }
+            
+            draw(ctx) {
+                // 平台主体
+                const gradient = ctx.createLinearGradient(this.x, this.y, this.x, this.y + this.height);
+                gradient.addColorStop(0, '#8B4513');
+                gradient.addColorStop(1, '#654321');
+                ctx.fillStyle = gradient;
+                
+                // 圆角矩形
+                const radius = 5;
+                ctx.beginPath();
+                ctx.moveTo(this.x + radius, this.y);
+                ctx.lineTo(this.x + this.width - radius, this.y);
+                ctx.quadraticCurveTo(this.x + this.width, this.y, this.x + this.width, this.y + radius);
+                ctx.lineTo(this.x + this.width, this.y + this.height);
+                ctx.lineTo(this.x, this.y + this.height);
+                ctx.lineTo(this.x, this.y + radius);
+                ctx.quadraticCurveTo(this.x, this.y, this.x + radius, this.y);
+                ctx.fill();
+                
+                // 草地（如果高度较小）
+                if (this.height <= 30) {
+                    ctx.fillStyle = '#228B22';
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, this.y);
+                    ctx.lineTo(this.x + this.width, this.y);
+                    ctx.lineTo(this.x + this.width, this.y + 8);
+                    ctx.lineTo(this.x, this.y + 8);
+                    ctx.fill();
+                    
+                    // 草的细节
+                    ctx.fillStyle = '#32CD32';
+                    for (let i = this.x + 5; i < this.x + this.width - 5; i += 15) {
+                        ctx.beginPath();
+                        ctx.moveTo(i, this.y);
+                        ctx.lineTo(i + 3, this.y - 5);
+                        ctx.lineTo(i + 6, this.y);
+                        ctx.fill();
+                    }
+                }
+                
+                // 边框
+                ctx.strokeStyle = '#4a3520';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(this.x, this.y, this.width, this.height);
+            }
+        }
+
+        // 移动平台类
+        class MovingPlatform extends Platform {
+            constructor(x, y, width, height, moveX, moveY, speed) {
+                super(x, y, width, height, '#4682B4');
+                this.startX = x;
+                this.startY = y;
+                this.moveX = moveX;
+                this.moveY = moveY;
+                this.speed = speed;
+                this.vx = 0;
+                this.vy = 0;
+                this.progress = 0;
+                this.direction = 1;
+            }
+            
+            update() {
+                const prevX = this.x;
+                const prevY = this.y;
+                
+                this.progress += this.speed * this.direction * 0.01;
+                
+                if (this.progress >= 1 || this.progress <= 0) {
+                    this.direction *= -1;
+                    this.progress = Math.max(0, Math.min(1, this.progress));
+                }
+                
+                // 平滑移动
+                const smoothProgress = (1 - Math.cos(this.progress * Math.PI)) / 2;
+                this.x = this.startX + this.moveX * smoothProgress;
+                this.y = this.startY + this.moveY * smoothProgress;
+                
+                this.vx = this.x - prevX;
+                this.vy = this.y - prevY;
+            }
+            
+            draw(ctx) {
+                // 移动平台使用不同的颜色
+                const gradient = ctx.createLinearGradient(this.x, this.y, this.x, this.y + this.height);
+                gradient.addColorStop(0, '#5F9EA0');
+                gradient.addColorStop(1, '#2F4F4F');
+                ctx.fillStyle = gradient;
+                
+                const radius = 5;
+                ctx.beginPath();
+                ctx.moveTo(this.x + radius, this.y);
+                ctx.lineTo(this.x + this.width - radius, this.y);
+                ctx.quadraticCurveTo(this.x + this.width, this.y, this.x + this.width, this.y + radius);
+                ctx.lineTo(this.x + this.width, this.y + this.height);
+                ctx.lineTo(this.x, this.y + this.height);
+                ctx.lineTo(this.x, this.y + radius);
+                ctx.quadraticCurveTo(this.x, this.y, this.x + radius, this.y);
+                ctx.fill();
+                
+                // 移动指示标记
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(this.x + this.width / 2, this.y + this.height / 2, 5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#1a2f2f';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(this.x, this.y, this.width, this.height);
+            }
+        }
+
+        // 收集物类
+        class Collectible {
+            constructor(x, y, type = 'coin') {
+                this.x = x;
+                this.y = y;
+                this.width = 30;
+                this.height = 30;
+                this.type = type;
+                this.collected = false;
+                this.animationTime = 0;
+            }
+            
+            draw(ctx) {
+                this.animationTime += 0.05;
+                const bounce = Math.sin(this.animationTime * 3) * 3;
+                const glow = (Math.sin(this.animationTime * 4) + 1) / 2;
+                
+                ctx.save();
+                ctx.translate(this.x + this.width / 2, this.y + this.height / 2 + bounce);
+                
+                if (this.type === 'coin') {
+                    // 金币
+                    ctx.shadowColor = `rgba(255, 215, 0, ${0.5 + glow * 0.5})`;
+                    ctx.shadowBlur = 10 + glow * 5;
+                    
+                    const gradient = ctx.createRadialGradient(-3, -3, 0, 0, 0, 12);
+                    gradient.addColorStop(0, '#FFFACD');
+                    gradient.addColorStop(0.5, '#FFD700');
+                    gradient.addColorStop(1, '#DAA520');
+                    ctx.fillStyle = gradient;
+                    
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.strokeStyle = '#B8860B';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    
+                    // 星星图案
+                    ctx.fillStyle = '#FFF8DC';
+                    ctx.font = 'bold 14px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('★', 0, 0);
+                    
+                } else if (this.type === 'key') {
+                    // 钥匙
+                    ctx.shadowColor = `rgba(255, 165, 0, ${0.5 + glow * 0.5})`;
+                    ctx.shadowBlur = 10 + glow * 5;
+                    
+                    ctx.fillStyle = '#FFA500';
+                    ctx.strokeStyle = '#CD853F';
+                    ctx.lineWidth = 2;
+                    
+                    // 钥匙圆环
+                    ctx.beginPath();
+                    ctx.arc(0, -5, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    // 钥匙杆
+                    ctx.fillStyle = '#FFA500';
+                    ctx.fillRect(-3, 0, 6, 15);
+                    ctx.strokeRect(-3, 0, 6, 15);
+                    
+                    // 钥匙齿
+                    ctx.fillRect(3, 8, 5, 3);
+                    ctx.fillRect(3, 12, 3, 3);
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        // 障碍物类
+        class Obstacle {
+            constructor(x, y, width, height, type = 'spike') {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.type = type;
+            }
+            
+            draw(ctx) {
+                if (this.type === 'spike') {
+                    // 尖刺
+                    ctx.fillStyle = '#696969';
+                    ctx.strokeStyle = '#2F2F2F';
+                    ctx.lineWidth = 2;
+                    
+                    const spikeWidth = 20;
+                    const numSpikes = Math.floor(this.width / spikeWidth);
+                    
+                    for (let i = 0; i < numSpikes; i++) {
+                        const spikeX = this.x + i * spikeWidth;
+                        
+                        // 三角形尖刺
+                        ctx.beginPath();
+                        ctx.moveTo(spikeX, this.y + this.height);
+                        ctx.lineTo(spikeX + spikeWidth / 2, this.y);
+                        ctx.lineTo(spikeX + spikeWidth, this.y + this.height);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                        
+                        // 高光
+                        ctx.fillStyle = '#A0A0A0';
+                        ctx.beginPath();
+                        ctx.moveTo(spikeX + 2, this.y + this.height);
+                        ctx.lineTo(spikeX + spikeWidth / 2, this.y + 3);
+                        ctx.lineTo(spikeX + spikeWidth / 2 - 2, this.y + this.height - 5);
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        ctx.fillStyle = '#696969';
+                    }
+                }
+            }
+        }
+
+        // 开关类
+        class Switch {
+            constructor(x, y, targetDoor) {
+                this.x = x;
+                this.y = y;
+                this.width = 40;
+                this.height = 20;
+                this.targetDoor = targetDoor;
+                this.activated = false;
+            }
+            
+            draw(ctx) {
+                // 开关底座
+                ctx.fillStyle = '#444';
+                ctx.fillRect(this.x, this.y + 10, this.width, 10);
+                
+                // 开关按钮
+                ctx.fillStyle = this.activated ? '#32CD32' : '#FF6347';
+                const buttonHeight = this.activated ? 5 : 15;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width / 2, this.y + 10 - buttonHeight / 2, 12, Math.PI, 0);
+                ctx.lineTo(this.x + this.width / 2 + 12, this.y + 10);
+                ctx.lineTo(this.x + this.width / 2 - 12, this.y + 10);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 指示灯
+                ctx.fillStyle = this.activated ? '#00FF00' : '#880000';
+                ctx.beginPath();
+                ctx.arc(this.x + this.width / 2, this.y + 15, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 门类
+        class Door {
+            constructor(x, y, width, height, needsCollectibles = false, needsSwitch = false) {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.needsCollectibles = needsCollectibles;
+                this.needsSwitch = needsSwitch;
+                this.switchActivated = false;
+                this.isOpen = false;
+                this.animationTime = 0;
+            }
+            
+            draw(ctx) {
+                this.animationTime += 0.03;
+                const glow = (Math.sin(this.animationTime * 3) + 1) / 2;
+                
+                // 门框
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(this.x - 5, this.y - 5, this.width + 10, this.height + 5);
+                
+                if (this.isOpen) {
+                    // 打开的门（发光）
+                    const gradient = ctx.createRadialGradient(
+                        this.x + this.width / 2, this.y + this.height / 2, 0,
+                        this.x + this.width / 2, this.y + this.height / 2, this.height / 2
+                    );
+                    gradient.addColorStop(0, `rgba(255, 255, 200, ${0.8 + glow * 0.2})`);
+                    gradient.addColorStop(0.5, `rgba(255, 215, 0, ${0.6 + glow * 0.3})`);
+                    gradient.addColorStop(1, 'rgba(255, 165, 0, 0.3)');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    
+                    // 星星装饰
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'bold 20px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('✦', this.x + this.width / 2, this.y + this.height / 2);
+                } else {
+                    // 关闭的门
+                    ctx.fillStyle = '#654321';
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    
+                    // 门锁
+                    ctx.fillStyle = '#FFD700';
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width - 15, this.y + this.height / 2, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = '#000';
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width - 15, this.y + this.height / 2 + 2, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 提示文字
+                    ctx.fillStyle = '#FFD700';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.textAlign = 'center';
+                    
+                    if (this.needsCollectibles) {
+                        ctx.fillText('需要收集物', this.x + this.width / 2, this.y - 10);
+                    } else if (this.needsSwitch) {
+                        ctx.fillText('需要机关', this.x + this.width / 2, this.y - 10);
+                    }
+                }
+            }
+        }
+
+        // 传送门类
+        class Portal {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 50;
+                this.height = 70;
+                this.animationTime = 0;
+            }
+            
+            draw(ctx) {
+                this.animationTime += 0.05;
+                
+                ctx.save();
+                ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+                
+                // 旋转的光环
+                for (let i = 0; i < 3; i++) {
+                    const radius = 30 - i * 8;
+                    const rotation = this.animationTime * (1 + i * 0.5);
+                    
+                    ctx.save();
+                    ctx.rotate(rotation);
+                    
+                    ctx.strokeStyle = `rgba(138, 43, 226, ${0.8 - i * 0.2})`;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, radius, 0, Math.PI * 1.5);
+                    ctx.stroke();
+                    
+                    ctx.restore();
+                }
+                
+                // 中心发光
+                const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 25);
+                gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+                gradient.addColorStop(0.3, 'rgba(186, 85, 211, 0.7)');
+                gradient.addColorStop(0.7, 'rgba(138, 43, 226, 0.5)');
+                gradient.addColorStop(1, 'rgba(75, 0, 130, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(0, 0, 25, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.restore();
+            }
+        }
+
+        // 粒子类
+        class Particle {
+            constructor(x, y, vx, vy, color, lifetime) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.color = color;
+                this.lifetime = lifetime;
+                this.maxLifetime = lifetime;
+                this.size = 4 + Math.random() * 4;
+            }
+            
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.1; // 重力
+                this.lifetime -= 16; // 约每帧16ms
+            }
+            
+            draw(ctx) {
+                const alpha = this.lifetime / this.maxLifetime;
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * alpha, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // 关卡数据
+        const LEVELS = [
+            // 关卡1：新手教程 - 基础移动和跳跃
+            {
+                name: "初学者之路",
+                message: "太棒了！你学会了移动和跳跃！",
+                playerStart: { x: 50, y: 450 },
+                platforms: [
+                    { x: 0, y: 550, width: 200, height: 50 },
+                    { x: 250, y: 500, width: 150, height: 30 },
+                    { x: 450, y: 450, width: 150, height: 30 },
+                    { x: 650, y: 400, width: 150, height: 200 }
+                ],
+                collectibles: [
+                    { x: 280, y: 450, type: 'coin' },
+                    { x: 480, y: 400, type: 'coin' }
+                ],
+                doors: [
+                    { x: 700, y: 330, width: 50, height: 70 }
+                ]
+            },
+            
+            // 关卡2：收集物挑战 - 需要收集所有金币才能开门
+            {
+                name: "金币收集者",
+                message: "收集达人！所有金币都被你找到了！",
+                playerStart: { x: 50, y: 450 },
+                platforms: [
+                    { x: 0, y: 550, width: 150, height: 50 },
+                    { x: 200, y: 480, width: 120, height: 30 },
+                    { x: 370, y: 400, width: 120, height: 30 },
+                    { x: 200, y: 320, width: 120, height: 30 },
+                    { x: 50, y: 240, width: 120, height: 30 },
+                    { x: 250, y: 180, width: 150, height: 30 },
+                    { x: 500, y: 350, width: 150, height: 30 },
+                    { x: 650, y: 250, width: 150, height: 350 }
+                ],
+                collectibles: [
+                    { x: 230, y: 430, type: 'coin' },
+                    { x: 400, y: 350, type: 'coin' },
+                    { x: 230, y: 270, type: 'coin' },
+                    { x: 80, y: 190, type: 'coin' },
+                    { x: 300, y: 130, type: 'coin' }
+                ],
+                doors: [
+                    { x: 700, y: 180, width: 50, height: 70, needsCollectibles: true }
+                ]
+            },
+            
+            // 关卡3：移动平台 - 学习如何在移动平台上跳跃
+            {
+                name: "空中漫步",
+                message: "移动平台也难不倒你！",
+                playerStart: { x: 50, y: 450 },
+                platforms: [
+                    { x: 0, y: 550, width: 150, height: 50 },
+                    { x: 650, y: 450, width: 150, height: 150 }
+                ],
+                movingPlatforms: [
+                    { x: 200, y: 480, width: 100, height: 25, moveX: 150, moveY: 0, speed: 1 },
+                    { x: 450, y: 400, width: 100, height: 25, moveX: 0, moveY: 100, speed: 0.8 }
+                ],
+                collectibles: [
+                    { x: 280, y: 420, type: 'coin' },
+                    { x: 480, y: 320, type: 'coin' }
+                ],
+                doors: [
+                    { x: 700, y: 380, width: 50, height: 70 }
+                ]
+            },
+            
+            // 关卡4：机关谜题 - 需要踩开关才能开门
+            {
+                name: "机关解密",
+                message: "机关大师！你成功破解了谜题！",
+                playerStart: { x: 50, y: 450 },
+                platforms: [
+                    { x: 0, y: 550, width: 200, height: 50 },
+                    { x: 250, y: 500, width: 150, height: 30 },
+                    { x: 450, y: 450, width: 100, height: 30 },
+                    { x: 100, y: 350, width: 150, height: 30 },
+                    { x: 300, y: 280, width: 100, height: 30 },
+                    { x: 500, y: 200, width: 150, height: 30 },
+                    { x: 650, y: 350, width: 150, height: 250 }
+                ],
+                switches: [
+                    { x: 320, y: 260, targetDoor: 0 }
+                ],
+                collectibles: [
+                    { x: 280, y: 450, type: 'coin' },
+                    { x: 520, y: 150, type: 'coin' }
+                ],
+                doors: [
+                    { x: 700, y: 280, width: 50, height: 70, needsSwitch: true }
+                ]
+            },
+            
+            // 关卡5：障碍物躲避 - 小心尖刺！
+            {
+                name: "危险地带",
+                message: "太厉害了！你躲过了所有危险！",
+                playerStart: { x: 50, y: 450 },
+                platforms: [
+                    { x: 0, y: 550, width: 150, height: 50 },
+                    { x: 200, y: 520, width: 100, height: 30 },
+                    { x: 350, y: 480, width: 100, height: 30 },
+                    { x: 500, y: 440, width: 100, height: 30 },
+                    { x: 650, y: 400, width: 150, height: 200 }
+                ],
+                obstacles: [
+                    { x: 150, y: 530, width: 40, height: 20, type: 'spike' },
+                    { x: 300, y: 500, width: 40, height: 20, type: 'spike' },
+                    { x: 450, y: 460, width: 40, height: 20, type: 'spike' },
+                    { x: 600, y: 420, width: 40, height: 20, type: 'spike' }
+                ],
+                collectibles: [
+                    { x: 230, y: 460, type: 'coin' },
+                    { x: 380, y: 420, type: 'coin' },
+                    { x: 530, y: 380, type: 'coin' }
+                ],
+                doors: [
+                    { x: 700, y: 330, width: 50, height: 70 }
+                ]
+            },
+            
+            // 关卡6：综合挑战 - 终极关卡
+            {
+                name: "终极挑战",
+                message: "恭喜你完成了所有关卡！",
+                playerStart: { x: 50, y: 500 },
+                platforms: [
+                    { x: 0, y: 550, width: 120, height: 50 },
+                    { x: 180, y: 500, width: 100, height: 30 },
+                    { x: 50, y: 400, width: 100, height: 30 },
+                    { x: 200, y: 320, width: 100, height: 30 },
+                    { x: 50, y: 240, width: 100, height: 30 },
+                    { x: 250, y: 180, width: 100, height: 30 },
+                    { x: 450, y: 500, width: 100, height: 30 },
+                    { x: 600, y: 450, width: 100, height: 30 },
+                    { x: 500, y: 350, width: 100, height: 30 },
+                    { x: 650, y: 250, width: 150, height: 350 }
+                ],
+                movingPlatforms: [
+                    { x: 350, y: 400, width: 80, height: 25, moveX: 0, moveY: 80, speed: 0.6 }
+                ],
+                switches: [
+                    { x: 280, y: 160, targetDoor: 0 }
+                ],
+                obstacles: [
+                    { x: 150, y: 480, width: 20, height: 20, type: 'spike' },
+                    { x: 300, y: 540, width: 140, height: 20, type: 'spike' },
+                    { x: 550, y: 480, width: 40, height: 20, type: 'spike' }
+                ],
+                collectibles: [
+                    { x: 210, y: 440, type: 'coin' },
+                    { x: 80, y: 340, type: 'coin' },
+                    { x: 230, y: 260, type: 'coin' },
+                    { x: 80, y: 180, type: 'coin' },
+                    { x: 480, y: 440, type: 'coin' },
+                    { x: 630, y: 390, type: 'coin' }
+                ],
+                doors: [
+                    { x: 700, y: 180, width: 50, height: 70, needsCollectibles: true, needsSwitch: true }
+                ]
+            }
+        ];
+
+        // 初始化游戏
+        window.addEventListener('DOMContentLoaded', () => {
+            const game = new Game();
+        });
+    </script>
+</body>
+</html>
